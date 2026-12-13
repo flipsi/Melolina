@@ -14,7 +14,7 @@ android {
         versionCode = 1
         versionName = "1.0"
         // Register your app at https://developer.spotify.com/dashboard and paste the Client ID here.
-        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"YOUR_SPOTIFY_CLIENT_ID\"")
+        buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"a938acdc324e428cadffbeef2097e08e\"")
     }
     buildFeatures { buildConfig = true }
     compileOptions {
