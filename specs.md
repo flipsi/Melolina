@@ -2,8 +2,11 @@
 # General
 - A basic Android app that plays music.
 - Use Spotify Android SDK.
+- It plays songs from one playlist, for now hardcoded to spotify:playlist:75k8tKRybrT1rX7UH02i8V
 
 # UI
-- One play button, one stop button.
-- The play button starts playback of spotify:track:471SXWs7Ko4d2rkKOk7oPF
-- The stop button stops playback.
+- Background is #161616
+- Playback controls at the bottom, with #060606 background.
+- Buttons order: shuffle, previous song, play/pause, next, repeat.
+- Use icons on the buttons, not text.
+- Above a tile for every song of the playlist.

@@ -1,32 +1,67 @@
 package com.melolina.app
 
 import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
-import android.widget.Button
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.GridView
+import android.widget.ImageButton
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
+import com.spotify.protocol.client.Subscription
+import com.spotify.protocol.types.ListItem
+import com.spotify.protocol.types.PlayerState
 
 class MainActivity : Activity() {
 
-    private var remote: SpotifyAppRemote? = null
-    private lateinit var status: TextView
+    companion object {
+        const val PLAYLIST_URI = "spotify:playlist:75k8tKRybrT1rX7UH02i8V"
+        const val ACTIVE = 0xFF1DB954.toInt()
+        const val INACTIVE = 0xFFFFFFFF.toInt()
+        const val DIMMED = 0x80FFFFFF.toInt()
+    }
 
-    // https://open.spotify.com/track/471SXWs7Ko4d2rkKOk7oPF
-    private val trackUri = "spotify:track:471SXWs7Ko4d2rkKOk7oPF"
+    private var remote: SpotifyAppRemote? = null
+    private var subscription: Subscription<PlayerState>? = null
+    private var state: PlayerState? = null
+
+    private val tracks = mutableListOf<ListItem>()
+    private val covers = HashMap<String, Bitmap>()
+    private val adapter = TileAdapter()
+
+    private lateinit var status: TextView
+    private lateinit var shuffle: ImageButton
+    private lateinit var repeat: ImageButton
+    private lateinit var playPause: ImageButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         status = findViewById(R.id.status)
-        findViewById<Button>(R.id.playButton).setOnClickListener {
-            remote?.playerApi?.play(trackUri) ?: run { status.text = "Not connected to Spotify" }
-        }
-        findViewById<Button>(R.id.stopButton).setOnClickListener {
-            // App Remote has no hard "stop"; pause is the equivalent.
-            remote?.playerApi?.pause()
-        }
+        shuffle = findViewById(R.id.shuffleButton)
+        repeat = findViewById(R.id.repeatButton)
+        playPause = findViewById(R.id.playPauseButton)
+
+        val grid = findViewById<GridView>(R.id.tiles)
+        grid.adapter = adapter
+        grid.setOnItemClickListener { _, _, position, _ -> playTrack(position) }
+
+        shuffle.setOnClickListener { remote?.playerApi?.toggleShuffle() }
+        repeat.setOnClickListener { remote?.playerApi?.toggleRepeat() }
+        findViewById<View>(R.id.previousButton).setOnClickListener { remote?.playerApi?.skipPrevious() }
+        findViewById<View>(R.id.nextButton).setOnClickListener { remote?.playerApi?.skipNext() }
+        playPause.setOnClickListener { togglePlayPause() }
+        render()
     }
 
     override fun onStart() {
@@ -38,7 +73,10 @@ class MainActivity : Activity() {
         SpotifyAppRemote.connect(this, params, object : Connector.ConnectionListener {
             override fun onConnected(appRemote: SpotifyAppRemote) {
                 remote = appRemote
-                status.text = "Connected to Spotify"
+                status.text = ""
+                subscription = appRemote.playerApi.subscribeToPlayerState()
+                    .setEventCallback { s -> state = s; render() }
+                loadPlaylist(appRemote)
             }
 
             override fun onFailure(error: Throwable) {
@@ -49,7 +87,110 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        subscription?.cancel()
+        subscription = null
         remote?.let { SpotifyAppRemote.disconnect(it) }
         remote = null
+    }
+
+    private fun loadPlaylist(r: SpotifyAppRemote) {
+        val playlist = ListItem(PLAYLIST_URI, PLAYLIST_URI, null, "", "", false, true)
+        r.contentApi.getChildrenOfItem(playlist, 200, 0)
+            .setResultCallback { items ->
+                tracks.clear()
+                tracks.addAll(items.items.filter { it.playable })
+                adapter.notifyDataSetChanged()
+                if (tracks.isEmpty()) status.text = "Playlist is empty"
+            }
+            .setErrorCallback { status.text = "Could not load playlist: ${it.message}" }
+    }
+
+    private fun playTrack(index: Int) {
+        val api = remote?.playerApi ?: return
+        api.play(PLAYLIST_URI).setResultCallback { api.skipToIndex(PLAYLIST_URI, index) }
+    }
+
+    private fun togglePlayPause() {
+        val api = remote?.playerApi ?: return
+        val s = state
+        when {
+            s != null && !s.isPaused -> api.pause()
+            s != null && tracks.any { it.uri == s.track?.uri } -> api.resume()
+            else -> api.play(PLAYLIST_URI)
+        }
+    }
+
+    private fun render() {
+        val s = state
+        playPause.setImageResource(if (s == null || s.isPaused) R.drawable.ic_play else R.drawable.ic_pause)
+        shuffle.setColorFilter(if (s?.playbackOptions?.isShuffling == true) ACTIVE else INACTIVE)
+        // repeat modes: 0 = off, 1 = track, 2 = context
+        val mode = s?.playbackOptions?.repeatMode ?: 0
+        repeat.setImageResource(if (mode == 1) R.drawable.ic_repeat_one else R.drawable.ic_repeat)
+        repeat.setColorFilter(if (mode == 0) INACTIVE else ACTIVE)
+        adapter.notifyDataSetChanged()
+    }
+
+    private fun dp(v: Int) = TypedValue.applyDimension(
+        TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics
+    ).toInt()
+
+    private inner class TileAdapter : BaseAdapter() {
+        override fun getCount() = tracks.size
+        override fun getItem(position: Int) = tracks[position]
+        override fun getItemId(position: Int) = position.toLong()
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+            val tile = convertView as? LinearLayout ?: LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(ImageView(context).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    setBackgroundColor(0xFF2A2A2A.toInt())
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
+                })
+                addView(TextView(context).apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setPadding(0, dp(6), 0, 0)
+                })
+                addView(TextView(context).apply {
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(0xFF9A9A9A.toInt())
+                })
+            }
+            val item = tracks[position]
+            val cover = tile.getChildAt(0) as ImageView
+            val title = tile.getChildAt(1) as TextView
+            val subtitle = tile.getChildAt(2) as TextView
+
+            // Square cover: height follows the grid column width.
+            val width = (parent as GridView).columnWidth
+            cover.layoutParams.height = if (width > 0) width else dp(160)
+
+            val current = state?.track?.uri == item.uri
+            title.text = item.title
+            title.setTextColor(if (current) ACTIVE else Color.WHITE)
+            title.setTypeface(null, if (current) Typeface.BOLD else Typeface.NORMAL)
+            subtitle.text = item.subtitle
+
+            cover.tag = item.uri
+            val cached = covers[item.uri]
+            if (cached != null) {
+                cover.setImageBitmap(cached)
+            } else {
+                cover.setImageBitmap(null)
+                val uri = item.imageUri
+                if (uri != null) {
+                    remote?.imagesApi?.getImage(uri)?.setResultCallback { bmp ->
+                        covers[item.uri] = bmp
+                        if (cover.tag == item.uri) cover.setImageBitmap(bmp)
+                    }
+                }
+            }
+            return tile
+        }
     }
 }
