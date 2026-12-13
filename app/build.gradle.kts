@@ -1,6 +1,12 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+
+val localProps = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -15,6 +21,20 @@ android {
         versionName = "1.0"
         // Register your app at https://developer.spotify.com/dashboard and paste the Client ID here.
         buildConfigField("String", "SPOTIFY_CLIENT_ID", "\"a938acdc324e428cadffbeef2097e08e\"")
+    }
+    signingConfigs {
+        create("release") {
+            localProps.getProperty("release.storeFile")?.let { storeFile = file(it) }
+            storePassword = localProps.getProperty("release.storePassword")
+            keyAlias = localProps.getProperty("release.keyAlias")
+            keyPassword = localProps.getProperty("release.keyPassword")
+        }
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
     buildFeatures { buildConfig = true }
     compileOptions {
