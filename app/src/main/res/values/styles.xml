@@ -1,9 +1,10 @@
 <resources>
     <style name="ControlButton">
         <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">56dp</item>
+        <item name="android:layout_height">72dp</item>
         <item name="android:layout_weight">1</item>
         <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
-        <item name="android:scaleType">center</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:padding">18dp</item>
     </style>
 </resources>
