@@ -10,3 +10,9 @@
 - Buttons order: shuffle, previous song, play/pause, next, repeat.
 - Use icons on the buttons, not text.
 - Above a tile for every song of the playlist.
+
+## Behavior
+- On click of a title, it only starts playing immediately if playback is currently paused.
+- If a song is playing currently, it instead empties the queue and enqeues the song as the next
+  song.
+

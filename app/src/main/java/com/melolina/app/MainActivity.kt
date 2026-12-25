@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -29,11 +31,20 @@ class MainActivity : Activity() {
         const val ACTIVE = 0xFF1DB954.toInt()
         const val INACTIVE = 0xFFFFFFFF.toInt()
         const val DIMMED = 0x80FFFFFF.toInt()
+        const val ENQUEUE_LEAD_MS = 2000L
     }
 
     private var remote: SpotifyAppRemote? = null
     private var subscription: Subscription<PlayerState>? = null
     private var state: PlayerState? = null
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var pendingNext: String? = null
+    private val enqueuePending = Runnable {
+        val uri = pendingNext ?: return@Runnable
+        pendingNext = null
+        remote?.playerApi?.queue(uri)
+    }
 
     private val tracks = mutableListOf<ListItem>()
     private val covers = HashMap<String, Bitmap>()
@@ -75,7 +86,7 @@ class MainActivity : Activity() {
                 remote = appRemote
                 status.text = ""
                 subscription = appRemote.playerApi.subscribeToPlayerState()
-                    .setEventCallback { s -> state = s; render() }
+                    .setEventCallback { s -> state = s; render(); scheduleEnqueue() }
                 loadPlaylist(appRemote)
             }
 
@@ -87,6 +98,8 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        handler.removeCallbacks(enqueuePending)
+        pendingNext = null
         subscription?.cancel()
         subscription = null
         remote?.let { SpotifyAppRemote.disconnect(it) }
@@ -107,7 +120,26 @@ class MainActivity : Activity() {
 
     private fun playTrack(index: Int) {
         val api = remote?.playerApi ?: return
-        api.play(PLAYLIST_URI).setResultCallback { api.skipToIndex(PLAYLIST_URI, index) }
+        val playing = state?.let { !it.isPaused } ?: false
+        if (playing) {
+            // The SDK can't insert at the front of the queue, so remember the song
+            // and enqueue it shortly before the current one ends.
+            pendingNext = tracks[index].uri
+            scheduleEnqueue()
+        } else {
+            pendingNext = null
+            handler.removeCallbacks(enqueuePending)
+            api.play(PLAYLIST_URI).setResultCallback { api.skipToIndex(PLAYLIST_URI, index) }
+        }
+    }
+
+    private fun scheduleEnqueue() {
+        handler.removeCallbacks(enqueuePending)
+        val s = state ?: return
+        if (pendingNext == null) return
+        if (s.isPaused) return // rescheduled on the next state event
+        val remaining = s.track.duration - s.playbackPosition
+        handler.postDelayed(enqueuePending, maxOf(0L, remaining - ENQUEUE_LEAD_MS))
     }
 
     private fun togglePlayPause() {
