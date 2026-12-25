@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -30,8 +31,10 @@ class MainActivity : Activity() {
         const val PLAYLIST_URI = "spotify:playlist:75k8tKRybrT1rX7UH02i8V"
         const val ACTIVE = 0xFF1DB954.toInt()
         const val INACTIVE = 0xFFFFFFFF.toInt()
+        const val NEXT = 0xFFFFD60A.toInt()
         const val DIMMED = 0x80FFFFFF.toInt()
         const val ENQUEUE_LEAD_MS = 2000L
+        const val SKIP_DELAY_MS = 300L
     }
 
     private var remote: SpotifyAppRemote? = null
@@ -40,11 +43,16 @@ class MainActivity : Activity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var pendingNext: String? = null
+    // The song chosen as next (stays set after it was enqueued, until it starts playing).
+    private var nextUri: String? = null
+    private var lastTrackUri: String? = null
     private val enqueuePending = Runnable {
         val uri = pendingNext ?: return@Runnable
         pendingNext = null
-        remote?.playerApi?.queue(uri)
+        enqueue(uri)
     }
+    private var enqueueInFlight = false
+    private var skipAfterEnqueue = false
 
     private val tracks = mutableListOf<ListItem>()
     private val covers = HashMap<String, Bitmap>()
@@ -70,7 +78,7 @@ class MainActivity : Activity() {
         shuffle.setOnClickListener { remote?.playerApi?.toggleShuffle() }
         repeat.setOnClickListener { remote?.playerApi?.toggleRepeat() }
         findViewById<View>(R.id.previousButton).setOnClickListener { remote?.playerApi?.skipPrevious() }
-        findViewById<View>(R.id.nextButton).setOnClickListener { remote?.playerApi?.skipNext() }
+        findViewById<View>(R.id.nextButton).setOnClickListener { skipToNext() }
         playPause.setOnClickListener { togglePlayPause() }
         render()
     }
@@ -86,7 +94,7 @@ class MainActivity : Activity() {
                 remote = appRemote
                 status.text = ""
                 subscription = appRemote.playerApi.subscribeToPlayerState()
-                    .setEventCallback { s -> state = s; render(); scheduleEnqueue() }
+                    .setEventCallback { s -> state = s; updateNext(s); render(); scheduleEnqueue() }
                 loadPlaylist(appRemote)
             }
 
@@ -98,8 +106,12 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
-        handler.removeCallbacks(enqueuePending)
+        handler.removeCallbacksAndMessages(null)
         pendingNext = null
+        nextUri = null
+        lastTrackUri = null
+        enqueueInFlight = false
+        skipAfterEnqueue = false
         subscription?.cancel()
         subscription = null
         remote?.let { SpotifyAppRemote.disconnect(it) }
@@ -125,11 +137,65 @@ class MainActivity : Activity() {
             // The SDK can't insert at the front of the queue, so remember the song
             // and enqueue it shortly before the current one ends.
             pendingNext = tracks[index].uri
+            nextUri = pendingNext
+            adapter.notifyDataSetChanged()
             scheduleEnqueue()
         } else {
             pendingNext = null
+            nextUri = null
             handler.removeCallbacks(enqueuePending)
             api.play(PLAYLIST_URI).setResultCallback { api.skipToIndex(PLAYLIST_URI, index) }
+        }
+    }
+
+    private fun enqueue(uri: String) {
+        val api = remote?.playerApi ?: return
+        enqueueInFlight = true
+        api.queue(uri)
+            .setResultCallback {
+                if (skipAfterEnqueue) {
+                    // Give Spotify a moment to register the queued song before skipping.
+                    // enqueueInFlight stays set until then, so no other skip sneaks in.
+                    handler.postDelayed({
+                        enqueueInFlight = false
+                        if (skipAfterEnqueue) {
+                            skipAfterEnqueue = false
+                            api.skipNext()
+                        }
+                    }, SKIP_DELAY_MS)
+                } else {
+                    enqueueInFlight = false
+                }
+            }
+            .setErrorCallback {
+                enqueueInFlight = false
+                skipAfterEnqueue = false
+                status.text = "Could not enqueue song: ${it.message}"
+            }
+    }
+
+    private fun skipToNext() {
+        val api = remote?.playerApi ?: return
+        val uri = pendingNext
+        when {
+            // An enqueue is running (timer fired just before): skip only once it succeeded.
+            enqueueInFlight -> skipAfterEnqueue = true
+            uri != null -> {
+                // The held song isn't in Spotify's queue yet: enqueue it, skip after it succeeded.
+                handler.removeCallbacks(enqueuePending)
+                pendingNext = null
+                skipAfterEnqueue = true
+                enqueue(uri)
+            }
+            else -> api.skipNext()
+        }
+    }
+
+    private fun updateNext(s: PlayerState) {
+        val uri = s.track?.uri
+        if (uri != lastTrackUri) {
+            lastTrackUri = uri
+            if (uri == nextUri) nextUri = null // the next song has started
         }
     }
 
@@ -207,6 +273,13 @@ class MainActivity : Activity() {
             title.setTextColor(if (current) ACTIVE else Color.WHITE)
             title.setTypeface(null, if (current) Typeface.BOLD else Typeface.NORMAL)
             subtitle.text = item.subtitle
+
+            val isNext = item.uri == nextUri
+            tile.setPadding(dp(4), dp(4), dp(4), dp(4))
+            tile.background = if (isNext) GradientDrawable().apply {
+                setStroke(dp(3), NEXT)
+                cornerRadius = dp(6).toFloat()
+            } else null
 
             cover.tag = item.uri
             val cached = covers[item.uri]
