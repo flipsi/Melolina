@@ -92,6 +92,10 @@ class SetupActivity : Activity() {
             }
         })
 
+        root.addView(label("Version ${BuildConfig.VERSION_NAME}", 12f, 0xFF9A9A9A.toInt()).apply {
+            setPadding(0, dp(32), 0, 0)
+        })
+
         setContentView(ScrollView(this).apply {
             setBackgroundColor(0xFF161616.toInt())
             addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)

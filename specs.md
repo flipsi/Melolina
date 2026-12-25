@@ -1,8 +1,10 @@
-
 # General
 - A basic Android app that plays music.
 - Use Spotify Android SDK.
 - It plays songs from one playlist.
+
+# Versioning
+- Version is derived from 7 char git commit hash.
 
 # UI
 - Background is #161616
@@ -36,3 +38,4 @@
 - One playlist is the active one, which can be selected in the setup view.
 - Input field accepts a spotify playlist URI (like 'spotify:playlist:75k8tKRybrT1rX7UH02i8V' or a share URL like 'https://open.spotify.com/playlist/00lb9VY0Y8UrnmnOKuviSR?si=482fa8ca8cd74ede').
 - 'Back' button.
+- Setup mode shows version.
