@@ -2,12 +2,13 @@
 # General
 - A basic Android app that plays music.
 - Use Spotify Android SDK.
-- It plays songs from one playlist, for now hardcoded to spotify:playlist:75k8tKRybrT1rX7UH02i8V
+- It plays songs from one playlist.
 
 # UI
 - Background is #161616
 - Playback controls at the bottom, with #060606 background.
-- Buttons order: shuffle, previous song, play/pause, next, repeat.
+- Progress bar above buttons.
+- Buttons order: setup, previous song, play/pause, next, repeat.
 - Use icons on the buttons, not text.
 - Above a tile for every song of the playlist.
 - The currently playing song is highlighted with green text.
@@ -26,3 +27,12 @@
     and enqueued 2 seconds before the current song ends (immediately if less than 2s remain).
   - Pausing postpones the enqueue until playback resumes.
   - Songs already in Spotify's queue still play before it; the held song is dropped if the app is stopped.
+
+## Setup mode
+- Click on the setup button opens a new setup view.
+- Setup mode allows to toggle the "Don't play immediately" feature, but inversed ('Play immediately').
+- Setup mode allows to configure the playlist(s).
+- Multiple playlists can be added or removed.
+- One playlist is the active one, which can be selected in the setup view.
+- Input field accepts a spotify playlist URI (like 'spotify:playlist:75k8tKRybrT1rX7UH02i8V' or a share URL like 'https://open.spotify.com/playlist/00lb9VY0Y8UrnmnOKuviSR?si=482fa8ca8cd74ede').
+- 'Back' button.

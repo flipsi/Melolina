@@ -1,6 +1,7 @@
 package com.melolina.app
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
@@ -8,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -17,7 +19,9 @@ import android.widget.GridView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
+import com.melolina.app.Settings.playImmediately
 import com.spotify.android.appremote.api.ConnectionParams
 import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
@@ -28,7 +32,6 @@ import com.spotify.protocol.types.PlayerState
 class MainActivity : Activity() {
 
     companion object {
-        const val PLAYLIST_URI = "spotify:playlist:75k8tKRybrT1rX7UH02i8V"
         const val ACTIVE = 0xFF1DB954.toInt()
         const val INACTIVE = 0xFFFFFFFF.toInt()
         const val NEXT = 0xFFFFD60A.toInt()
@@ -54,12 +57,21 @@ class MainActivity : Activity() {
     private var enqueueInFlight = false
     private var skipAfterEnqueue = false
 
+    private val playlistUri get() = Settings.activePlaylist(this)
+
     private val tracks = mutableListOf<ListItem>()
     private val covers = HashMap<String, Bitmap>()
     private val adapter = TileAdapter()
 
     private lateinit var status: TextView
-    private lateinit var shuffle: ImageButton
+    private lateinit var progress: ProgressBar
+    private var stateTime = 0L
+    private val ticker = object : Runnable {
+        override fun run() {
+            updateProgress()
+            if (state?.isPaused == false) handler.postDelayed(this, 250)
+        }
+    }
     private lateinit var repeat: ImageButton
     private lateinit var playPause: ImageButton
 
@@ -67,7 +79,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         status = findViewById(R.id.status)
-        shuffle = findViewById(R.id.shuffleButton)
+        progress = findViewById(R.id.progress)
         repeat = findViewById(R.id.repeatButton)
         playPause = findViewById(R.id.playPauseButton)
 
@@ -75,7 +87,9 @@ class MainActivity : Activity() {
         grid.adapter = adapter
         grid.setOnItemClickListener { _, _, position, _ -> playTrack(position) }
 
-        shuffle.setOnClickListener { remote?.playerApi?.toggleShuffle() }
+        findViewById<View>(R.id.setupButton).setOnClickListener {
+            startActivity(Intent(this, SetupActivity::class.java))
+        }
         repeat.setOnClickListener { remote?.playerApi?.toggleRepeat() }
         findViewById<View>(R.id.previousButton).setOnClickListener { remote?.playerApi?.skipPrevious() }
         findViewById<View>(R.id.nextButton).setOnClickListener { skipToNext() }
@@ -94,7 +108,12 @@ class MainActivity : Activity() {
                 remote = appRemote
                 status.text = ""
                 subscription = appRemote.playerApi.subscribeToPlayerState()
-                    .setEventCallback { s -> state = s; updateNext(s); render(); scheduleEnqueue() }
+                    .setEventCallback { s ->
+                        state = s
+                        stateTime = SystemClock.elapsedRealtime()
+                        handler.removeCallbacks(ticker)
+                        ticker.run()
+                        updateNext(s); render(); scheduleEnqueue() }
                 loadPlaylist(appRemote)
             }
 
@@ -119,10 +138,12 @@ class MainActivity : Activity() {
     }
 
     private fun loadPlaylist(r: SpotifyAppRemote) {
-        val playlist = ListItem(PLAYLIST_URI, PLAYLIST_URI, null, "", "", false, true)
+        val uri = playlistUri
+        val playlist = ListItem(uri, uri, null, "", "", false, true)
         r.contentApi.getChildrenOfItem(playlist, 200, 0)
             .setResultCallback { items ->
                 tracks.clear()
+                nextUri = null
                 tracks.addAll(items.items.filter { it.playable })
                 adapter.notifyDataSetChanged()
                 if (tracks.isEmpty()) status.text = "Playlist is empty"
@@ -133,7 +154,7 @@ class MainActivity : Activity() {
     private fun playTrack(index: Int) {
         val api = remote?.playerApi ?: return
         val playing = state?.let { !it.isPaused } ?: false
-        if (playing) {
+        if (playing && !playImmediately) {
             // The SDK can't insert at the front of the queue, so remember the song
             // and enqueue it shortly before the current one ends.
             pendingNext = tracks[index].uri
@@ -144,7 +165,8 @@ class MainActivity : Activity() {
             pendingNext = null
             nextUri = null
             handler.removeCallbacks(enqueuePending)
-            api.play(PLAYLIST_URI).setResultCallback { api.skipToIndex(PLAYLIST_URI, index) }
+            val uri = playlistUri
+            api.play(uri).setResultCallback { api.skipToIndex(uri, index) }
         }
     }
 
@@ -191,6 +213,18 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun updateProgress() {
+        val s = state
+        val duration = s?.track?.duration ?: 0L
+        if (s == null || duration <= 0) {
+            progress.progress = 0
+            return
+        }
+        var pos = s.playbackPosition
+        if (!s.isPaused) pos += SystemClock.elapsedRealtime() - stateTime
+        progress.progress = (pos.coerceIn(0, duration) * progress.max / duration).toInt()
+    }
+
     private fun updateNext(s: PlayerState) {
         val uri = s.track?.uri
         if (uri != lastTrackUri) {
@@ -214,14 +248,13 @@ class MainActivity : Activity() {
         when {
             s != null && !s.isPaused -> api.pause()
             s != null && tracks.any { it.uri == s.track?.uri } -> api.resume()
-            else -> api.play(PLAYLIST_URI)
+            else -> api.play(playlistUri)
         }
     }
 
     private fun render() {
         val s = state
         playPause.setImageResource(if (s == null || s.isPaused) R.drawable.ic_play else R.drawable.ic_pause)
-        shuffle.setColorFilter(if (s?.playbackOptions?.isShuffling == true) ACTIVE else INACTIVE)
         // repeat modes: 0 = off, 1 = track, 2 = context
         val mode = s?.playbackOptions?.repeatMode ?: 0
         repeat.setImageResource(if (mode == 1) R.drawable.ic_repeat_one else R.drawable.ic_repeat)

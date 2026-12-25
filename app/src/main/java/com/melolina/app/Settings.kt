@@ -1,0 +1,73 @@
+package com.melolina.app
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+object Settings {
+    const val DEFAULT_PLAYLIST = "spotify:playlist:75k8tKRybrT1rX7UH02i8V"
+
+    private val PLAYLIST_REGEX = Regex("""playlist[:/]([A-Za-z0-9]{22})""")
+
+    private fun prefs(c: Context) = c.getSharedPreferences("melolina", Context.MODE_PRIVATE)
+
+    var Context.playImmediately: Boolean
+        get() = prefs(this).getBoolean("playImmediately", false)
+        set(v) = prefs(this).edit().putBoolean("playImmediately", v).apply()
+
+    fun playlists(c: Context): List<String> {
+        val json = prefs(c).getString("playlists", null) ?: return listOf(DEFAULT_PLAYLIST)
+        val arr = JSONArray(json)
+        return (0 until arr.length()).map { arr.getString(it) }.ifEmpty { listOf(DEFAULT_PLAYLIST) }
+    }
+
+    private fun savePlaylists(c: Context, list: List<String>) =
+        prefs(c).edit().putString("playlists", JSONArray(list).toString()).apply()
+
+    fun activePlaylist(c: Context): String {
+        val list = playlists(c)
+        val active = prefs(c).getString("active", null)
+        return if (active in list) active!! else list.first()
+    }
+
+    fun setActive(c: Context, uri: String) = prefs(c).edit().putString("active", uri).apply()
+
+    fun cachedName(c: Context, uri: String): String? = prefs(c).getString("name_$uri", null)
+
+    /** Looks up the playlist name via Spotify's public oEmbed endpoint (no login needed). Blocking. */
+    fun fetchName(c: Context, uri: String): String? = try {
+        val id = uri.removePrefix("spotify:playlist:")
+        val url = URL("https://open.spotify.com/oembed?url=https://open.spotify.com/playlist/$id")
+        val conn = url.openConnection() as HttpURLConnection
+        conn.connectTimeout = 5000
+        conn.readTimeout = 5000
+        val name = conn.inputStream.bufferedReader().use { JSONObject(it.readText()).optString("title") }
+        conn.disconnect()
+        name.takeIf { it.isNotBlank() }?.also { prefs(c).edit().putString("name_$uri", it).apply() }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Accepts a playlist URI or share URL; returns the normalized URI, or null if invalid. */
+    fun parsePlaylist(input: String): String? =
+        PLAYLIST_REGEX.find(input.trim())?.let { "spotify:playlist:${it.groupValues[1]}" }
+
+    /** Returns false if the playlist is already present. */
+    fun addPlaylist(c: Context, uri: String): Boolean {
+        val list = playlists(c)
+        if (uri in list) return false
+        savePlaylists(c, list + uri)
+        return true
+    }
+
+    /** The last remaining playlist cannot be removed. */
+    fun removePlaylist(c: Context, uri: String) {
+        val list = playlists(c)
+        if (list.size <= 1) return
+        val active = activePlaylist(c)
+        savePlaylists(c, list - uri)
+        if (active == uri) setActive(c, playlists(c).first())
+    }
+}
