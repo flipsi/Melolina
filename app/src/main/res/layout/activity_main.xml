@@ -44,22 +44,12 @@
     <FrameLayout
         android:id="@+id/sliderContainer"
         android:layout_width="match_parent"
-        android:layout_height="120dp">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="14dp"
-            android:gravity="center"
-            android:text="Slide to show controls  ›››"
-            android:textColor="#666666"
-            android:textSize="14sp" />
+        android:layout_height="96dp">
 
         <SeekBar
             android:id="@+id/unlockSlider"
             android:layout_width="match_parent"
-            android:layout_height="84dp"
+            android:layout_height="64dp"
             android:layout_gravity="bottom"
             android:max="100"
             android:paddingLeft="36dp"
@@ -75,7 +65,7 @@
         android:id="@+id/controls"
         android:visibility="gone"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="96dp"
         android:gravity="center"
         android:orientation="horizontal"
         android:paddingTop="12dp"
