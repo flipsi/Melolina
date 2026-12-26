@@ -24,6 +24,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.SeekBar
 import android.widget.TextView
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.ListItem
@@ -90,6 +91,9 @@ class MainActivity : Activity() {
             if (state?.isPaused == false) handler.postDelayed(this, 250)
         }
     }
+    private lateinit var controls: View
+    private lateinit var sliderContainer: View
+    private lateinit var slider: SeekBar
     private lateinit var repeat: ImageButton
     private lateinit var playPause: ImageButton
 
@@ -104,6 +108,21 @@ class MainActivity : Activity() {
         enterFullscreen()
         status = findViewById(R.id.status)
         progress = findViewById(R.id.progress)
+        controls = findViewById(R.id.controls)
+        sliderContainer = findViewById(R.id.sliderContainer)
+        slider = findViewById(R.id.unlockSlider)
+        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {}
+            override fun onStartTrackingTouch(bar: SeekBar) {}
+            override fun onStopTrackingTouch(bar: SeekBar) {
+                if (bar.progress >= 95) {
+                    sliderContainer.visibility = View.GONE
+                    controls.visibility = View.VISIBLE
+                } else {
+                    bar.progress = 0
+                }
+            }
+        })
         repeat = findViewById(R.id.repeatButton)
         playPause = findViewById(R.id.playPauseButton)
 
@@ -126,6 +145,10 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        // Controls are hidden behind the slider again after every return to the app.
+        slider.progress = 0
+        sliderContainer.visibility = View.VISIBLE
+        controls.visibility = View.GONE
         // Started (not just bound) so the service outlives the activity, e.g. when the screen locks.
         val intent = Intent(this, PlaybackService::class.java)
         startForegroundService(intent)

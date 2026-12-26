@@ -10,6 +10,14 @@
 - Background is #161616
 - Playback controls at the bottom, with #060606 background.
 - Progress bar above buttons.
+- The app is full screen (status and navigation bars hidden; a swipe from the edge reveals them
+  temporarily). This applies to the main and the setup view.
+- The buttons are hidden behind a slider ("Slide to show controls"), with its hint text above the
+  slider track so they don't overlap. The progress bar stays visible.
+  - Moving the slider all the way from left to right (release at >= 95%) replaces it with the buttons.
+    Releasing earlier snaps it back to the left.
+  - The slider is shown again (buttons hidden) whenever the app returns to the foreground: after
+    switching apps, after locking/unlocking the screen, and after returning from setup mode.
 - Buttons order: setup, previous song, play/pause, next, repeat.
 - Use icons on the buttons, not text.
 - Above a tile for every song of the playlist.
@@ -17,6 +25,11 @@
 - The next song (see below) is highlighted with a yellow border around the song.
 
 # Behavior
+
+## Background operation
+- The Spotify connection and the held "next" song live in a foreground service (`PlaybackService`,
+  with a notification), so enqueueing works with a locked screen or while another app is shown.
+- The service stops itself when the app is closed and no next song is held or enqueued.
 
 ## Don't play immediately
 - On click of a title, it only starts playing immediately if playback is currently paused.
@@ -40,5 +53,5 @@
 - Multiple playlists can be added or removed.
 - One playlist is the active one, which can be selected in the setup view.
 - Input field accepts a spotify playlist URI (like 'spotify:playlist:75k8tKRybrT1rX7UH02i8V' or a share URL like 'https://open.spotify.com/playlist/00lb9VY0Y8UrnmnOKuviSR?si=482fa8ca8cd74ede').
-- 'Back' button.
+- 'Back' button, fixed at the bottom left (the playlist list scrolls above it).
 - Setup mode shows version.

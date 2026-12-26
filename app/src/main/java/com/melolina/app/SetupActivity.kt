@@ -45,11 +45,7 @@ class SetupActivity : Activity() {
         root.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            addView(Button(this@SetupActivity).apply {
-                text = "← Back"
-                setOnClickListener { finish() }
-            })
-            addView(label("Setup", 22f).apply { setPadding(dp(16), 0, 0, 0) })
+            addView(label("Setup", 22f))
         })
 
         root.addView(Switch(this).apply {
@@ -101,9 +97,19 @@ class SetupActivity : Activity() {
             setPadding(0, dp(32), 0, 0)
         })
 
-        setContentView(ScrollView(this).apply {
+        // Scrolling content with the Back button fixed at the bottom left.
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFF161616.toInt())
-            addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            addView(ScrollView(this@SetupActivity).apply {
+                addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            addView(Button(this@SetupActivity).apply {
+                text = "← Back"
+                setOnClickListener { finish() }
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { gravity = android.view.Gravity.START; setMargins(dp(16), dp(8), 0, dp(16)) })
         })
         enterFullscreen()
         refresh()
