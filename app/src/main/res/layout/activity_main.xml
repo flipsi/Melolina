@@ -46,19 +46,10 @@
         android:layout_width="match_parent"
         android:layout_height="96dp">
 
-        <SeekBar
+        <com.melolina.app.SlideToUnlockView
             android:id="@+id/unlockSlider"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_gravity="bottom"
-            android:max="100"
-            android:paddingLeft="36dp"
-            android:paddingRight="36dp"
-            android:progressBackgroundTint="#333333"
-            android:progressTint="#1DB954"
-            android:splitTrack="false"
-            android:thumb="@drawable/slider_thumb"
-            android:thumbOffset="0dp" />
+            android:layout_height="match_parent" />
     </FrameLayout>
 
     <LinearLayout

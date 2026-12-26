@@ -28,7 +28,6 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
-import android.widget.SeekBar
 import android.widget.TextView
 import com.melolina.app.Settings.requireAuth
 import com.spotify.android.appremote.api.SpotifyAppRemote
@@ -99,7 +98,7 @@ class MainActivity : Activity() {
     }
     private lateinit var controls: View
     private lateinit var sliderContainer: View
-    private lateinit var slider: SeekBar
+    private lateinit var slider: SlideToUnlockView
     private lateinit var repeat: ImageButton
     private lateinit var playPause: ImageButton
 
@@ -117,17 +116,7 @@ class MainActivity : Activity() {
         controls = findViewById(R.id.controls)
         sliderContainer = findViewById(R.id.sliderContainer)
         slider = findViewById(R.id.unlockSlider)
-        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {}
-            override fun onStartTrackingTouch(bar: SeekBar) {}
-            override fun onStopTrackingTouch(bar: SeekBar) {
-                if (bar.progress >= 95) {
-                    if (requireAuth) authenticate() else showControls()
-                } else {
-                    bar.progress = 0
-                }
-            }
-        })
+        slider.onUnlock = { if (requireAuth) authenticate() else showControls() }
         repeat = findViewById(R.id.repeatButton)
         playPause = findViewById(R.id.playPauseButton)
 
@@ -174,7 +163,7 @@ class MainActivity : Activity() {
     }
 
     private fun lockControls() {
-        slider.progress = 0
+        slider.reset()
         sliderContainer.visibility = View.VISIBLE
         controls.visibility = View.GONE
     }
@@ -210,7 +199,7 @@ class MainActivity : Activity() {
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 authenticating = false
-                slider.progress = 0
+                slider.reset()
                 status.text = "Authentication failed: $errString"
             }
         })

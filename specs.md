@@ -12,11 +12,13 @@
 - Progress bar above buttons.
 - The app is full screen (status and navigation bars hidden; a swipe from the edge reveals them
   temporarily). This applies to the main and the setup view.
-- The buttons are hidden behind a slider ("Slide to show controls"), with its hint text above the
-  slider track so they don't overlap. The progress bar stays visible.
-  - Moving the slider all the way from left to right (release at >= 95%) replaces it with the buttons.
-    Releasing earlier snaps it back to the left.
-  - The slider thumb is big (72dp) so it is easy to grab with a thumb.
+- The buttons are hidden behind a slide-to-unlock control (custom view `SlideToUnlockView`). The
+  progress bar stays visible, and the control has the same height as the button row.
+  - The slide path is a visible, subtle gray pill; the thumb is a big circle with a chevron.
+  - It can only be operated by grabbing the thumb and dragging it; tapping elsewhere on the path
+    does nothing (it is not a seek bar).
+  - Dragging the thumb all the way from left to right (release at >= 95%) replaces it with the
+    buttons. Releasing earlier snaps it back to the left.
   - If 'Require authentication' is enabled in setup, the buttons only appear after a successful
     biometric authentication (device PIN as fallback) following the slide; if it fails or is
     cancelled, the slider snaps back. Needs Android 9+; on older versions there is no prompt.
