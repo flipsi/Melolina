@@ -21,6 +21,15 @@ object Settings {
         get() = prefs(this).getBoolean("requireAuth", false)
         set(v) = prefs(this).edit().putBoolean("requireAuth", v).apply()
 
+    const val DEFAULT_TILES_PER_ROW = 3
+    const val MIN_TILES_PER_ROW = 1
+    const val MAX_TILES_PER_ROW = 6
+
+    var Context.tilesPerRow: Int
+        get() = prefs(this).getInt("tilesPerRow", DEFAULT_TILES_PER_ROW)
+            .coerceIn(MIN_TILES_PER_ROW, MAX_TILES_PER_ROW)
+        set(v) = prefs(this).edit().putInt("tilesPerRow", v.coerceIn(MIN_TILES_PER_ROW, MAX_TILES_PER_ROW)).apply()
+
     fun playlists(c: Context): List<String> {
         val json = prefs(c).getString("playlists", null) ?: return listOf(DEFAULT_PLAYLIST)
         val arr = JSONArray(json)

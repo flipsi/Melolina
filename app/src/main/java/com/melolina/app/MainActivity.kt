@@ -30,6 +30,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import com.melolina.app.Settings.requireAuth
+import com.melolina.app.Settings.tilesPerRow
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.ListItem
 import com.spotify.protocol.types.PlayerState
@@ -144,6 +145,9 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        // The number of tiles per row may have changed in setup.
+        findViewById<GridView>(R.id.tiles).numColumns = tilesPerRow
+        adapter.notifyDataSetChanged()
         // Controls are hidden behind the slider again after every return to the app.
         lockControls()
         // Started (not just bound) so the service outlives the activity, e.g. when the screen locks.

@@ -31,7 +31,7 @@
   others, a white circle with a black icon, like in the Spotify app.
 - Rounded corners everywhere: song tiles (cover and highlight border), and in setup mode the
   cards, buttons, input field and playlist rows.
-- Above a tile for every song of the playlist.
+- Above a tile for every song of the playlist (3 per row by default, configurable in setup).
 - The currently playing song is highlighted with green text.
 - The next song (see below) is highlighted with a yellow border around the song.
 
@@ -63,6 +63,7 @@
 - Setup mode is spacious and uses larger text and controls: settings and playlists are grouped in
   rounded cards.
 - Setup mode allows to toggle 'Require authentication' (off by default), see the slider above.
+- Setup mode allows to configure the number of tiles per row in the grid (1-6, default 3).
 - Setup mode allows to configure the playlist(s).
 - Multiple playlists can be added or removed.
 - One playlist is the active one, which can be selected in the setup view.

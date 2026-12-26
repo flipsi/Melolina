@@ -19,6 +19,7 @@ import android.widget.Switch
 import android.widget.TextView
 import com.melolina.app.Settings.playImmediately
 import com.melolina.app.Settings.requireAuth
+import com.melolina.app.Settings.tilesPerRow
 
 class SetupActivity : Activity() {
 
@@ -129,6 +130,28 @@ class SetupActivity : Activity() {
                 "On: after sliding to unlock, biometric authentication (or the device PIN) is " +
                     "required to show the controls. Needs Android 9 or newer."
             )
+        ))
+
+        val count = label("$tilesPerRow", 24f).apply {
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }
+        fun step(delta: Int) {
+            tilesPerRow += delta
+            count.text = "$tilesPerRow"
+        }
+        val stepper = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(12), 0, 0)
+            addView(roundedButton("−") { step(-1) }.apply { setPadding(dp(24), 0, dp(24), 0); setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f) })
+            addView(count, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(roundedButton("+") { step(+1) }.apply { setPadding(dp(24), 0, dp(24), 0); setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f) })
+        }
+        root.addCard(card(
+            label("Tiles per row", 19f),
+            stepper,
+            hint("Number of songs per row in the grid (${Settings.MIN_TILES_PER_ROW}–${Settings.MAX_TILES_PER_ROW}, default ${Settings.DEFAULT_TILES_PER_ROW}).")
         ))
 
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
