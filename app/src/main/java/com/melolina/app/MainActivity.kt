@@ -1,13 +1,17 @@
 package com.melolina.app
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
+import android.content.ServiceConnection
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
 import android.util.TypedValue
@@ -21,11 +25,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import com.melolina.app.Settings.playImmediately
-import com.spotify.android.appremote.api.ConnectionParams
-import com.spotify.android.appremote.api.Connector
 import com.spotify.android.appremote.api.SpotifyAppRemote
-import com.spotify.protocol.client.Subscription
 import com.spotify.protocol.types.ListItem
 import com.spotify.protocol.types.PlayerState
 
@@ -36,26 +36,45 @@ class MainActivity : Activity() {
         const val INACTIVE = 0xFFFFFFFF.toInt()
         const val NEXT = 0xFFFFD60A.toInt()
         const val DIMMED = 0x80FFFFFF.toInt()
-        const val ENQUEUE_LEAD_MS = 2000L
-        const val SKIP_DELAY_MS = 300L
     }
 
-    private var remote: SpotifyAppRemote? = null
-    private var subscription: Subscription<PlayerState>? = null
-    private var state: PlayerState? = null
+    private var service: PlaybackService? = null
+    private var bound = false
+    private val state get() = service?.state
+    private val nextUri get() = service?.nextUri
+    private val remote get() = service?.remote
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+            val svc = (binder as PlaybackService.LocalBinder).service
+            service = svc
+            svc.setListener(serviceListener)
+        }
+
+        override fun onServiceDisconnected(name: ComponentName) {
+            service = null
+        }
+    }
+
+    private val serviceListener = object : PlaybackService.Listener {
+        override fun onConnected() {
+            status.text = ""
+            remote?.let { loadPlaylist(it) }
+            onStateChanged()
+        }
+
+        override fun onStateChanged() {
+            handler.removeCallbacks(ticker)
+            ticker.run()
+            render()
+        }
+
+        override fun onStatus(message: String) {
+            status.text = message
+        }
+    }
 
     private val handler = Handler(Looper.getMainLooper())
-    private var pendingNext: String? = null
-    // The song chosen as next (stays set after it was enqueued, until it starts playing).
-    private var nextUri: String? = null
-    private var lastTrackUri: String? = null
-    private val enqueuePending = Runnable {
-        val uri = pendingNext ?: return@Runnable
-        pendingNext = null
-        enqueue(uri)
-    }
-    private var enqueueInFlight = false
-    private var skipAfterEnqueue = false
 
     private val playlistUri get() = Settings.activePlaylist(this)
 
@@ -65,7 +84,6 @@ class MainActivity : Activity() {
 
     private lateinit var status: TextView
     private lateinit var progress: ProgressBar
-    private var stateTime = 0L
     private val ticker = object : Runnable {
         override fun run() {
             updateProgress()
@@ -92,49 +110,30 @@ class MainActivity : Activity() {
         }
         repeat.setOnClickListener { remote?.playerApi?.toggleRepeat() }
         findViewById<View>(R.id.previousButton).setOnClickListener { remote?.playerApi?.skipPrevious() }
-        findViewById<View>(R.id.nextButton).setOnClickListener { skipToNext() }
+        findViewById<View>(R.id.nextButton).setOnClickListener { service?.skipToNext() }
         playPause.setOnClickListener { togglePlayPause() }
         render()
+        if (Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
     }
 
     override fun onStart() {
         super.onStart()
-        val params = ConnectionParams.Builder(BuildConfig.SPOTIFY_CLIENT_ID)
-            .setRedirectUri("melolina://callback")
-            .showAuthView(true)
-            .build()
-        SpotifyAppRemote.connect(this, params, object : Connector.ConnectionListener {
-            override fun onConnected(appRemote: SpotifyAppRemote) {
-                remote = appRemote
-                status.text = ""
-                subscription = appRemote.playerApi.subscribeToPlayerState()
-                    .setEventCallback { s ->
-                        state = s
-                        stateTime = SystemClock.elapsedRealtime()
-                        handler.removeCallbacks(ticker)
-                        ticker.run()
-                        updateNext(s); render(); scheduleEnqueue() }
-                loadPlaylist(appRemote)
-            }
-
-            override fun onFailure(error: Throwable) {
-                status.text = "Connection failed: ${error.message}"
-            }
-        })
+        // Started (not just bound) so the service outlives the activity, e.g. when the screen locks.
+        val intent = Intent(this, PlaybackService::class.java)
+        startForegroundService(intent)
+        bound = bindService(intent, connection, BIND_AUTO_CREATE)
     }
 
     override fun onStop() {
         super.onStop()
         handler.removeCallbacksAndMessages(null)
-        pendingNext = null
-        nextUri = null
-        lastTrackUri = null
-        enqueueInFlight = false
-        skipAfterEnqueue = false
-        subscription?.cancel()
-        subscription = null
-        remote?.let { SpotifyAppRemote.disconnect(it) }
-        remote = null
+        if (bound) {
+            unbindService(connection)
+            bound = false
+        }
+        service = null
     }
 
     private fun loadPlaylist(r: SpotifyAppRemote) {
@@ -143,7 +142,6 @@ class MainActivity : Activity() {
         r.contentApi.getChildrenOfItem(playlist, 200, 0)
             .setResultCallback { items ->
                 tracks.clear()
-                nextUri = null
                 tracks.addAll(items.items.filter { it.playable })
                 adapter.notifyDataSetChanged()
                 if (tracks.isEmpty()) status.text = "Playlist is empty"
@@ -152,65 +150,7 @@ class MainActivity : Activity() {
     }
 
     private fun playTrack(index: Int) {
-        val api = remote?.playerApi ?: return
-        val playing = state?.let { !it.isPaused } ?: false
-        if (playing && !playImmediately) {
-            // The SDK can't insert at the front of the queue, so remember the song
-            // and enqueue it shortly before the current one ends.
-            pendingNext = tracks[index].uri
-            nextUri = pendingNext
-            adapter.notifyDataSetChanged()
-            scheduleEnqueue()
-        } else {
-            pendingNext = null
-            nextUri = null
-            handler.removeCallbacks(enqueuePending)
-            val uri = playlistUri
-            api.play(uri).setResultCallback { api.skipToIndex(uri, index) }
-        }
-    }
-
-    private fun enqueue(uri: String) {
-        val api = remote?.playerApi ?: return
-        enqueueInFlight = true
-        api.queue(uri)
-            .setResultCallback {
-                if (skipAfterEnqueue) {
-                    // Give Spotify a moment to register the queued song before skipping.
-                    // enqueueInFlight stays set until then, so no other skip sneaks in.
-                    handler.postDelayed({
-                        enqueueInFlight = false
-                        if (skipAfterEnqueue) {
-                            skipAfterEnqueue = false
-                            api.skipNext()
-                        }
-                    }, SKIP_DELAY_MS)
-                } else {
-                    enqueueInFlight = false
-                }
-            }
-            .setErrorCallback {
-                enqueueInFlight = false
-                skipAfterEnqueue = false
-                status.text = "Could not enqueue song: ${it.message}"
-            }
-    }
-
-    private fun skipToNext() {
-        val api = remote?.playerApi ?: return
-        val uri = pendingNext
-        when {
-            // An enqueue is running (timer fired just before): skip only once it succeeded.
-            enqueueInFlight -> skipAfterEnqueue = true
-            uri != null -> {
-                // The held song isn't in Spotify's queue yet: enqueue it, skip after it succeeded.
-                handler.removeCallbacks(enqueuePending)
-                pendingNext = null
-                skipAfterEnqueue = true
-                enqueue(uri)
-            }
-            else -> api.skipNext()
-        }
+        service?.playTrack(index, tracks[index].uri)
     }
 
     private fun updateProgress() {
@@ -221,35 +161,13 @@ class MainActivity : Activity() {
             return
         }
         var pos = s.playbackPosition
-        if (!s.isPaused) pos += SystemClock.elapsedRealtime() - stateTime
+        if (!s.isPaused) pos += SystemClock.elapsedRealtime() - (service?.stateTime ?: 0L)
         progress.progress = (pos.coerceIn(0, duration) * progress.max / duration).toInt()
     }
 
-    private fun updateNext(s: PlayerState) {
-        val uri = s.track?.uri
-        if (uri != lastTrackUri) {
-            lastTrackUri = uri
-            if (uri == nextUri) nextUri = null // the next song has started
-        }
-    }
-
-    private fun scheduleEnqueue() {
-        handler.removeCallbacks(enqueuePending)
-        val s = state ?: return
-        if (pendingNext == null) return
-        if (s.isPaused) return // rescheduled on the next state event
-        val remaining = s.track.duration - s.playbackPosition
-        handler.postDelayed(enqueuePending, maxOf(0L, remaining - ENQUEUE_LEAD_MS))
-    }
-
     private fun togglePlayPause() {
-        val api = remote?.playerApi ?: return
-        val s = state
-        when {
-            s != null && !s.isPaused -> api.pause()
-            s != null && tracks.any { it.uri == s.track?.uri } -> api.resume()
-            else -> api.play(playlistUri)
-        }
+        val uri = state?.track?.uri
+        service?.togglePlayPause(tracks.any { it.uri == uri })
     }
 
     private fun render() {

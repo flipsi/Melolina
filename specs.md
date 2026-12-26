@@ -28,7 +28,10 @@
   - So the clicked song is held in the app as the "next" song (a second click replaces it)
     and enqueued 2 seconds before the current song ends (immediately if less than 2s remain).
   - Pausing postpones the enqueue until playback resumes.
-  - Songs already in Spotify's queue still play before it; the held song is dropped if the app is stopped.
+  - The Spotify connection and the held song live in a foreground service (`PlaybackService`), so
+    the enqueue also works with a locked screen. It stops itself when the app is closed and no
+    next song is held/enqueued.
+  - Songs already in Spotify's queue still play before it.
 
 ## Setup mode
 - Click on the setup button opens a new setup view.
