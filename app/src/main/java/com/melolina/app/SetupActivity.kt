@@ -37,7 +37,6 @@ class SetupActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enterFullscreen()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(24), dp(16), dp(16))
@@ -106,6 +105,7 @@ class SetupActivity : Activity() {
             setBackgroundColor(0xFF161616.toInt())
             addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         })
+        enterFullscreen()
         refresh()
     }
 

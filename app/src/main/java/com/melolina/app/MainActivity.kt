@@ -100,8 +100,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enterFullscreen()
         setContentView(R.layout.activity_main)
+        enterFullscreen()
         status = findViewById(R.id.status)
         progress = findViewById(R.id.progress)
         repeat = findViewById(R.id.repeatButton)
