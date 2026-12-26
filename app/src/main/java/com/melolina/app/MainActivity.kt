@@ -19,6 +19,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
@@ -132,6 +133,11 @@ class MainActivity : Activity() {
 
         val grid = findViewById<GridView>(R.id.tiles)
         grid.adapter = adapter
+        // Touching the song grid (tap or scroll) hides the controls behind the slider again.
+        grid.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) lockControls()
+            false // don't consume: clicks and scrolling still work
+        }
         grid.setOnItemClickListener { _, _, position, _ -> playTrack(position) }
 
         findViewById<View>(R.id.setupButton).setOnClickListener {
@@ -150,9 +156,7 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         // Controls are hidden behind the slider again after every return to the app.
-        slider.progress = 0
-        sliderContainer.visibility = View.VISIBLE
-        controls.visibility = View.GONE
+        lockControls()
         // Started (not just bound) so the service outlives the activity, e.g. when the screen locks.
         val intent = Intent(this, PlaybackService::class.java)
         startForegroundService(intent)
@@ -167,6 +171,12 @@ class MainActivity : Activity() {
             bound = false
         }
         service = null
+    }
+
+    private fun lockControls() {
+        slider.progress = 0
+        sliderContainer.visibility = View.VISIBLE
+        controls.visibility = View.GONE
     }
 
     private fun showControls() {

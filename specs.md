@@ -22,6 +22,7 @@
     cancelled, the slider snaps back. Needs Android 9+; on older versions there is no prompt.
   - The slider is shown again (buttons hidden) whenever the app returns to the foreground: after
     switching apps, after locking/unlocking the screen, and after returning from setup mode.
+  - Touching the song grid (tap or scroll) also hides the buttons behind the slider again.
 - Buttons order: setup, previous song, play/pause, next, repeat.
 - Use icons on the buttons, not text.
 - Above a tile for every song of the playlist.
