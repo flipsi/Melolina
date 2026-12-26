@@ -37,6 +37,11 @@
 - Rounded corners everywhere: song tiles (cover and highlight border), and in setup mode the
   cards, buttons, input field and playlist rows.
 - Above a tile for every song of the playlist (3 per row by default, configurable in setup).
+- Songs of the same album would have identical covers. Every song whose cover is used by more
+  than one song of the playlist (the first one included) gets its own zoomed crop (cycling through
+  the four quadrants) and an emoji badge in the bottom right corner, so each tile looks unique.
+  Songs with a cover of their own stay plain. Badges are unique across the whole playlist, even
+  between different albums (64 emojis; beyond that the badge background color changes).
 - The currently playing song is highlighted with green text.
 - The next song (see below) is highlighted with a yellow border around the song.
 

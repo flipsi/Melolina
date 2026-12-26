@@ -90,6 +90,7 @@ class MainActivity : Activity() {
 
     private val tracks = mutableListOf<ListItem>()
     private val covers = HashMap<String, Bitmap>()
+    private var coverVariants = emptyMap<String, CoverVariant.Variant>()
     private val adapter = TileAdapter()
 
     private lateinit var status: TextView
@@ -251,6 +252,8 @@ class MainActivity : Activity() {
             .setResultCallback { items ->
                 tracks.clear()
                 tracks.addAll(items.items.filter { it.playable })
+                coverVariants = CoverVariant.variants(tracks.map { it.uri to it.imageUri?.raw })
+                covers.clear()
                 adapter.notifyDataSetChanged()
                 if (tracks.isEmpty()) status.text = "Playlist is empty"
                 hideLoadingOverlay()
@@ -358,8 +361,9 @@ class MainActivity : Activity() {
                 val uri = item.imageUri
                 if (uri != null) {
                     remote?.imagesApi?.getImage(uri)?.setResultCallback { bmp ->
-                        covers[item.uri] = bmp
-                        if (cover.tag == item.uri) cover.setImageBitmap(bmp)
+                        val shown = CoverVariant.apply(bmp, coverVariants[item.uri])
+                        covers[item.uri] = shown
+                        if (cover.tag == item.uri) cover.setImageBitmap(shown)
                     }
                 }
             }
