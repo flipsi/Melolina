@@ -17,6 +17,10 @@ object Settings {
         get() = prefs(this).getBoolean("playImmediately", false)
         set(v) = prefs(this).edit().putBoolean("playImmediately", v).apply()
 
+    var Context.requireAuth: Boolean
+        get() = prefs(this).getBoolean("requireAuth", false)
+        set(v) = prefs(this).edit().putBoolean("requireAuth", v).apply()
+
     fun playlists(c: Context): List<String> {
         val json = prefs(c).getString("playlists", null) ?: return listOf(DEFAULT_PLAYLIST)
         val arr = JSONArray(json)

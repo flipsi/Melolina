@@ -14,6 +14,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import com.melolina.app.Settings.playImmediately
+import com.melolina.app.Settings.requireAuth
 
 class SetupActivity : Activity() {
 
@@ -61,6 +62,22 @@ class SetupActivity : Activity() {
         })
         root.addView(label(
             "Off: clicking a song while playing only enqueues it as the next song.",
+            12f, 0xFF9A9A9A.toInt()
+        ))
+
+        root.addView(Switch(this).apply {
+            text = "Require authentication"
+            setTextColor(Color.WHITE)
+            isChecked = requireAuth
+            setPadding(0, dp(16), 0, dp(16))
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            thumbTintList = ColorStateList(states, intArrayOf(0xFF1DB954.toInt(), 0xFFCCCCCC.toInt()))
+            trackTintList = ColorStateList(states, intArrayOf(0x801DB954.toInt(), 0xFF666666.toInt()))
+            setOnCheckedChangeListener { _, checked -> requireAuth = checked }
+        })
+        root.addView(label(
+            "On: after sliding to unlock, biometric authentication (or the device PIN) is required " +
+                "to show the controls. Needs Android 9 or newer.",
             12f, 0xFF9A9A9A.toInt()
         ))
 

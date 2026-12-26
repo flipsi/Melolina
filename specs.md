@@ -16,6 +16,10 @@
   slider track so they don't overlap. The progress bar stays visible.
   - Moving the slider all the way from left to right (release at >= 95%) replaces it with the buttons.
     Releasing earlier snaps it back to the left.
+  - The slider thumb is big (72dp) so it is easy to grab with a thumb.
+  - If 'Require authentication' is enabled in setup, the buttons only appear after a successful
+    biometric authentication (device PIN as fallback) following the slide; if it fails or is
+    cancelled, the slider snaps back. Needs Android 9+; on older versions there is no prompt.
   - The slider is shown again (buttons hidden) whenever the app returns to the foreground: after
     switching apps, after locking/unlocking the screen, and after returning from setup mode.
 - Buttons order: setup, previous song, play/pause, next, repeat.
@@ -49,6 +53,7 @@
 ## Setup mode
 - Click on the setup button opens a new setup view.
 - Setup mode allows to toggle the "Don't play immediately" feature, but inversed ('Play immediately').
+- Setup mode allows to toggle 'Require authentication' (off by default), see the slider above.
 - Setup mode allows to configure the playlist(s).
 - Multiple playlists can be added or removed.
 - One playlist is the active one, which can be selected in the setup view.

@@ -8,7 +8,10 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.hardware.biometrics.BiometricManager
+import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
+import android.os.CancellationSignal
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -26,6 +29,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
+import com.melolina.app.Settings.requireAuth
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.ListItem
 import com.spotify.protocol.types.PlayerState
@@ -41,6 +45,7 @@ class MainActivity : Activity() {
 
     private var service: PlaybackService? = null
     private var bound = false
+    private var authenticating = false
     private val state get() = service?.state
     private val nextUri get() = service?.nextUri
     private val remote get() = service?.remote
@@ -116,8 +121,7 @@ class MainActivity : Activity() {
             override fun onStartTrackingTouch(bar: SeekBar) {}
             override fun onStopTrackingTouch(bar: SeekBar) {
                 if (bar.progress >= 95) {
-                    sliderContainer.visibility = View.GONE
-                    controls.visibility = View.VISIBLE
+                    if (requireAuth) authenticate() else showControls()
                 } else {
                     bar.progress = 0
                 }
@@ -163,6 +167,43 @@ class MainActivity : Activity() {
             bound = false
         }
         service = null
+    }
+
+    private fun showControls() {
+        sliderContainer.visibility = View.GONE
+        controls.visibility = View.VISIBLE
+    }
+
+    private fun authenticate() {
+        if (Build.VERSION.SDK_INT < 28) { // no BiometricPrompt available
+            showControls()
+            return
+        }
+        if (authenticating) return
+        authenticating = true
+        val cancel = CancellationSignal()
+        val builder = BiometricPrompt.Builder(this)
+            .setTitle("Unlock controls")
+        if (Build.VERSION.SDK_INT >= 30) {
+            builder.setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+        } else {
+            builder.setNegativeButton("Cancel", mainExecutor) { _, _ -> }
+        }
+        builder.build().authenticate(cancel, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                authenticating = false
+                showControls()
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                authenticating = false
+                slider.progress = 0
+                status.text = "Authentication failed: $errString"
+            }
+        })
     }
 
     private fun loadPlaylist(r: SpotifyAppRemote) {
