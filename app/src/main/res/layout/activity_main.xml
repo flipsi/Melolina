@@ -63,10 +63,14 @@
         android:paddingBottom="12dp">
 
         <ImageButton android:id="@+id/setupButton" style="@style/ControlButton"
-            android:contentDescription="Setup" android:src="@drawable/ic_settings" />
+            android:contentDescription="Setup" android:src="@drawable/ic_settings"
+            android:tint="#8A8A8A" />
         <ImageButton android:id="@+id/previousButton" style="@style/ControlButton"
             android:contentDescription="Previous" android:src="@drawable/ic_previous" />
         <ImageButton android:id="@+id/playPauseButton" style="@style/ControlButton"
+            android:layout_width="56dp" android:layout_height="56dp" android:layout_weight="0"
+            android:background="@drawable/play_circle" android:padding="15dp"
+            android:tint="#000000"
             android:contentDescription="Play/Pause" android:src="@drawable/ic_play" />
         <ImageButton android:id="@+id/nextButton" style="@style/ControlButton"
             android:contentDescription="Next" android:src="@drawable/ic_next" />

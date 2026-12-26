@@ -27,6 +27,10 @@
   - Touching the song grid (tap or scroll) also hides the buttons behind the slider again.
 - Buttons order: setup, previous song, play/pause, next, repeat.
 - Use icons on the buttons, not text.
+- Setup and repeat buttons are gray (repeat turns green when active). Play/pause is bigger than the
+  others, a white circle with a black icon, like in the Spotify app.
+- Rounded corners everywhere: song tiles (cover and highlight border), and in setup mode the
+  cards, buttons, input field and playlist rows.
 - Above a tile for every song of the playlist.
 - The currently playing song is highlighted with green text.
 - The next song (see below) is highlighted with a yellow border around the song.
@@ -56,6 +60,8 @@
 ## Setup mode
 - Click on the setup button opens a new setup view.
 - Setup mode allows to toggle the "Don't play immediately" feature, but inversed ('Play immediately').
+- Setup mode is spacious and uses larger text and controls: settings and playlists are grouped in
+  rounded cards.
 - Setup mode allows to toggle 'Require authentication' (off by default), see the slider above.
 - Setup mode allows to configure the playlist(s).
 - Multiple playlists can be added or removed.

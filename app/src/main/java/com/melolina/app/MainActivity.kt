@@ -38,7 +38,7 @@ class MainActivity : Activity() {
 
     companion object {
         const val ACTIVE = 0xFF1DB954.toInt()
-        const val INACTIVE = 0xFFFFFFFF.toInt()
+        const val INACTIVE = 0xFF8A8A8A.toInt()
         const val NEXT = 0xFFFFD60A.toInt()
         const val DIMMED = 0x80FFFFFF.toInt()
     }
@@ -264,6 +264,13 @@ class MainActivity : Activity() {
                 addView(ImageView(context).apply {
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     setBackgroundColor(0xFF2A2A2A.toInt())
+                    // Rounded cover corners
+                    clipToOutline = true
+                    outlineProvider = object : android.view.ViewOutlineProvider() {
+                        override fun getOutline(view: View, outline: android.graphics.Outline) {
+                            outline.setRoundRect(0, 0, view.width, view.height, dp(12).toFloat())
+                        }
+                    }
                     layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
                 })
                 addView(TextView(context).apply {
@@ -295,10 +302,10 @@ class MainActivity : Activity() {
             subtitle.text = item.subtitle
 
             val isNext = item.uri == nextUri
-            tile.setPadding(dp(4), dp(4), dp(4), dp(4))
+            tile.setPadding(dp(6), dp(6), dp(6), dp(6))
             tile.background = if (isNext) GradientDrawable().apply {
                 setStroke(dp(3), NEXT)
-                cornerRadius = dp(6).toFloat()
+                cornerRadius = dp(18).toFloat()
             } else null
 
             cover.tag = item.uri
