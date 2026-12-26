@@ -270,7 +270,7 @@ class MainActivity : Activity() {
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
             val tile = convertView as? LinearLayout ?: LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(ImageView(context).apply {
+                addView(SquareImageView(context).apply {
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     setBackgroundColor(0xFF2A2A2A.toInt())
                     // Rounded cover corners
@@ -280,7 +280,9 @@ class MainActivity : Activity() {
                             outline.setRoundRect(0, 0, view.width, view.height, dp(12).toFloat())
                         }
                     }
-                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
                 })
                 addView(TextView(context).apply {
                     maxLines = 1
@@ -299,10 +301,6 @@ class MainActivity : Activity() {
             val cover = tile.getChildAt(0) as ImageView
             val title = tile.getChildAt(1) as TextView
             val subtitle = tile.getChildAt(2) as TextView
-
-            // Square cover: height follows the grid column width.
-            val width = (parent as GridView).columnWidth
-            cover.layoutParams.height = if (width > 0) width else dp(160)
 
             val current = state?.track?.uri == item.uri
             title.text = item.title
