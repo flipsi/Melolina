@@ -12,6 +12,9 @@
 - Progress bar above buttons.
 - The app is full screen (status and navigation bars hidden; a swipe from the edge reveals them
   temporarily). This applies to the main and the setup view.
+- Hiding the buttons behind the slider is an option ('Hide controls behind slider' in setup, on by
+  default). If it is disabled, there is no slider and the buttons are shown immediately and always;
+  the rules below then don't apply (including authentication).
 - The buttons are hidden behind a slide-to-unlock control (custom view `SlideToUnlockView`). The
   progress bar stays visible, and the control has the same height as the button row.
   - The slide path is a visible, subtle gray pill; the thumb is a big circle with a chevron.
@@ -62,7 +65,10 @@
 - Setup mode allows to toggle the "Don't play immediately" feature, but inversed ('Play immediately').
 - Setup mode is spacious and uses larger text and controls: settings and playlists are grouped in
   rounded cards.
-- Setup mode allows to toggle 'Require authentication' (off by default), see the slider above.
+- Setup mode allows to toggle 'Hide controls behind slider' (on by default), see the UI section.
+  It is listed above the authentication option.
+- Setup mode allows to toggle 'Require authentication' (off by default), see the slider above. It
+  only has an effect if the controls are hidden behind the slider.
 - Setup mode allows to configure the number of tiles per row in the grid (1-6, default 3).
 - Setup mode allows to configure the playlist(s).
 - Multiple playlists can be added or removed.

@@ -17,6 +17,11 @@ object Settings {
         get() = prefs(this).getBoolean("playImmediately", false)
         set(v) = prefs(this).edit().putBoolean("playImmediately", v).apply()
 
+    /** Hide the playback controls behind the slide-to-unlock control (default: on). */
+    var Context.hideControls: Boolean
+        get() = prefs(this).getBoolean("hideControls", true)
+        set(v) = prefs(this).edit().putBoolean("hideControls", v).apply()
+
     var Context.requireAuth: Boolean
         get() = prefs(this).getBoolean("requireAuth", false)
         set(v) = prefs(this).edit().putBoolean("requireAuth", v).apply()

@@ -17,6 +17,7 @@ import android.widget.RadioButton
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+import com.melolina.app.Settings.hideControls
 import com.melolina.app.Settings.playImmediately
 import com.melolina.app.Settings.requireAuth
 import com.melolina.app.Settings.tilesPerRow
@@ -125,10 +126,19 @@ class SetupActivity : Activity() {
         ))
 
         root.addCard(card(
+            styledSwitch("Hide controls behind slider", hideControls) { hideControls = it },
+            hint(
+                "On: the playback controls only show up after sliding to unlock. " +
+                    "Off: the controls are always shown and there is no slider."
+            )
+        ))
+
+        root.addCard(card(
             styledSwitch("Require authentication", requireAuth) { requireAuth = it },
             hint(
                 "On: after sliding to unlock, biometric authentication (or the device PIN) is " +
-                    "required to show the controls. Needs Android 9 or newer."
+                    "required to show the controls. Only applies if the controls are hidden behind " +
+                    "the slider. Needs Android 9 or newer."
             )
         ))
 

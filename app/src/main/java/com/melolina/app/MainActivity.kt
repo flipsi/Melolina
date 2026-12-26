@@ -29,6 +29,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import com.melolina.app.Settings.hideControls
 import com.melolina.app.Settings.requireAuth
 import com.melolina.app.Settings.tilesPerRow
 import com.spotify.android.appremote.api.SpotifyAppRemote
@@ -168,6 +169,10 @@ class MainActivity : Activity() {
 
     private fun lockControls() {
         slider.reset()
+        if (!hideControls) { // no slider: the controls are always shown
+            showControls()
+            return
+        }
         sliderContainer.visibility = View.VISIBLE
         controls.visibility = View.GONE
     }
