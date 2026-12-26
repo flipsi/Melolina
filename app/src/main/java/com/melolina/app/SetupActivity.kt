@@ -165,7 +165,7 @@ class SetupActivity : Activity() {
             add.also { it.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) } }
         ))
 
-        root.addView(label("Version ${BuildConfig.VERSION_NAME}", 14f, MUTED).apply {
+        root.addView(label("Melolina Version ${BuildConfig.VERSION_NAME}", 14f, MUTED).apply {
             setPadding(dp(4), dp(8), 0, 0)
         })
 
