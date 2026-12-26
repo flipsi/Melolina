@@ -1,4 +1,4 @@
-package com.melolina.app
+package com.melolina.app.ui
 
 import android.app.Activity
 import android.os.Build

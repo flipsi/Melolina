@@ -1,4 +1,4 @@
-package com.melolina.app
+package com.melolina.app.ui
 
 import android.animation.ValueAnimator
 import android.content.Context
@@ -9,6 +9,7 @@ import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
+import com.melolina.app.R
 import kotlin.math.hypot
 
 /**
@@ -31,16 +32,16 @@ class SlideToUnlockView(context: Context, attrs: AttributeSet? = null) : View(co
     private val margin = dp(24f)
     private val thumbInset = dp(6f)
 
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF1A1A1A.toInt() }
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.slider_track) }
     private val trackStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF343434.toInt()
+        color = context.getColor(R.color.slider_track_stroke)
         style = Paint.Style.STROKE
         strokeWidth = dp(1.5f)
     }
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x401DB954 }
-    private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF4A4A4A.toInt() }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.slider_fill) }
+    private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.slider_thumb) }
     private val chevronPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFDDDDDD.toInt()
+        color = context.getColor(R.color.slider_chevron)
         style = Paint.Style.STROKE
         strokeWidth = dp(3f)
         strokeCap = Paint.Cap.ROUND

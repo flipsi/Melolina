@@ -1,4 +1,4 @@
-package com.melolina.app
+package com.melolina.app.ui
 
 import android.content.Context
 import android.widget.ImageView

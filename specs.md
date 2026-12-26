@@ -96,3 +96,20 @@
 - An invalid input shows an error and stays on the welcome screen. A valid playlist is added and
   made the active one, then the main view opens.
 - Back leaves the app (there is nothing to go back to without a playlist).
+
+## Code structure
+Source is in `app/src/main/java/com/melolina/app`; the three screens (`MainActivity`,
+`SetupActivity`, `WelcomeActivity`) stay in the root package and only wire things together.
+- `data/`: persisted state, no UI. `Settings` (toggles, tiles per row), `Playlists` (list, active
+  playlist, URI parsing), `PlaylistNames` (online lookup + cache). All use the one `Prefs` file.
+- `playback/`: `PlaybackService` (foreground service owning the Spotify connection),
+  `NextSongQueue` (the hold-and-enqueue-before-the-end logic) and `PlaybackNotification`.
+- `covers/`: `CoverVariants` (pure logic: which tiles share a cover and get which variant) and
+  `CoverBadge` (draws the crop and emoji badge).
+- `ui/`: reusable views and helpers: `TileAdapter`, `SlideToUnlockView`, `SquareImageView`,
+  `LoadingOverlay`, `BiometricUnlock`, `Fullscreen`, and the shared look of the setup/welcome
+  screens (`Views.kt` helpers, `Theme.kt` dimensions).
+- All user-visible text lives in `res/values/strings.xml` (activities and views use
+  `getString(R.string.…)`, the layout references `@string/…`).
+- Colors live only in `res/values/colors.xml` (used by layouts, drawables and Kotlin via
+  `Context.color(R.color.…)`); sizes shared by several views are in `ui/Dimens`.

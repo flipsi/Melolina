@@ -1,3 +1,55 @@
 <resources>
     <string name="app_name">Melolina</string>
+
+    <!-- Main screen -->
+    <string name="cd_setup">Setup</string>
+    <string name="cd_previous">Previous</string>
+    <string name="cd_play_pause">Play/Pause</string>
+    <string name="cd_next">Next</string>
+    <string name="cd_repeat">Repeat</string>
+    <string name="status_playlist_empty">Playlist is empty</string>
+    <string name="status_playlist_failed">Could not load playlist: %1$s</string>
+    <string name="status_auth_failed">Authentication failed: %1$s</string>
+    <string name="status_connection_failed">Connection failed: %1$s</string>
+    <string name="status_enqueue_failed">Could not enqueue song: %1$s</string>
+
+    <!-- Authentication prompt -->
+    <string name="auth_title">Unlock controls</string>
+    <string name="auth_cancel">Cancel</string>
+
+    <!-- Notification -->
+    <string name="notification_channel">Playback</string>
+    <string name="notification_text">Keeping the next song queued</string>
+
+    <!-- Playlist input (setup and welcome) -->
+    <string name="playlist_input_hint">Spotify playlist URI or share URL</string>
+    <string name="error_invalid_playlist">Not a valid Spotify playlist URI or URL</string>
+
+    <!-- Welcome screen -->
+    <string name="welcome_title">Welcome to Melolina</string>
+    <string name="welcome_tagline">Pick the next song with ease, without interrupting the current one.</string>
+    <string name="welcome_card_title">Add your first playlist</string>
+    <string name="welcome_get_started">Get started</string>
+    <string name="welcome_hint">In Spotify, open a playlist, tap ⋯, then Share → Copy link, and paste it here. You can change or add playlists later in the setup.</string>
+
+    <!-- Setup screen -->
+    <string name="setup_title">Setup</string>
+    <string name="setup_play_immediately">Play immediately</string>
+    <string name="setup_play_immediately_hint">Off: clicking a song while playing only enqueues it as the next song.</string>
+    <string name="setup_hide_controls">Hide controls behind slider</string>
+    <string name="setup_hide_controls_hint">On: the playback controls only show up after sliding to unlock. Off: the controls are always shown and there is no slider.</string>
+    <string name="setup_require_auth">Require authentication</string>
+    <string name="setup_require_auth_hint">On: after sliding to unlock, biometric authentication (or the device PIN) is required to show the controls. Needs Android 9 or newer.</string>
+    <string name="setup_tiles_per_row">Tiles per row</string>
+    <string name="setup_tiles_per_row_hint">Number of songs per row in the grid (%1$d–%2$d, default %3$d).</string>
+    <string name="setup_decrease">−</string>
+    <string name="setup_increase">+</string>
+    <string name="setup_playlists">Playlists</string>
+    <string name="setup_add_playlist">Add playlist</string>
+    <string name="setup_playlist_exists">Playlist already added</string>
+    <string name="setup_playlist_loading_name">(loading name…)</string>
+    <string name="setup_delete_playlist">Delete playlist</string>
+    <string name="setup_back">Back</string>
+    <string name="setup_footer_author">Melolina. Made by Flipsi.</string>
+    <string name="setup_footer_version">Version %1$s</string>
 </resources>

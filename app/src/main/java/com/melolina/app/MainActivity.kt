@@ -4,53 +4,38 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
-import android.graphics.Bitmap
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.hardware.biometrics.BiometricManager
-import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
-import android.os.CancellationSignal
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
-import android.util.TypedValue
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewGroup
-import android.widget.BaseAdapter
-import android.widget.FrameLayout
 import android.widget.GridView
 import android.widget.ImageButton
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import com.melolina.app.Settings.hideControls
-import com.melolina.app.Settings.requireAuth
-import com.melolina.app.Settings.tilesPerRow
+import com.melolina.app.data.Playlists
+import com.melolina.app.data.Settings.hideControls
+import com.melolina.app.data.Settings.requireAuth
+import com.melolina.app.data.Settings.tilesPerRow
+import com.melolina.app.playback.PlaybackService
+import com.melolina.app.ui.BiometricUnlock
+import com.melolina.app.ui.LoadingOverlay
+import com.melolina.app.ui.SlideToUnlockView
+import com.melolina.app.ui.TileAdapter
+import com.melolina.app.ui.color
+import com.melolina.app.ui.enterFullscreen
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.ListItem
-import com.spotify.protocol.types.PlayerState
 
+/** The main screen: song grid, progress bar and the (optionally slide-to-unlock) playback controls. */
 class MainActivity : Activity() {
-
-    companion object {
-        const val ACTIVE = 0xFF1DB954.toInt()
-        const val INACTIVE = 0xFF8A8A8A.toInt()
-        const val NEXT = 0xFFFFD60A.toInt()
-        const val DIMMED = 0x80FFFFFF.toInt()
-    }
 
     private var service: PlaybackService? = null
     private var bound = false
-    private var authenticating = false
     private val state get() = service?.state
-    private val nextUri get() = service?.nextUri
     private val remote get() = service?.remote
 
     private val connection = object : ServiceConnection {
@@ -80,29 +65,33 @@ class MainActivity : Activity() {
 
         override fun onStatus(message: String) {
             status.text = message
-            hideLoadingOverlay()
+            loadingOverlay.hide()
         }
     }
 
     private val handler = Handler(Looper.getMainLooper())
 
-    private val playlistUri get() = Settings.activePlaylist(this)
+    private val playlistUri get() = Playlists.active(this)
 
-    private val tracks = mutableListOf<ListItem>()
-    private val covers = HashMap<String, Bitmap>()
-    private var coverVariants = emptyMap<String, CoverVariant.Variant>()
-    private val adapter = TileAdapter()
+    private val adapter = TileAdapter(this, object : TileAdapter.Host {
+        override val currentUri get() = state?.track?.uri
+        override val nextUri get() = service?.nextUri
+        override val images get() = remote?.imagesApi
+    })
 
-    private lateinit var status: TextView
-    private lateinit var progress: ProgressBar
     private val ticker = object : Runnable {
         override fun run() {
             updateProgress()
             if (state?.isPaused == false) handler.postDelayed(this, 250)
         }
     }
+
     // Shown on startup (app icon on the dark background) until the playlist has loaded.
-    private var loadingOverlay: View? = null
+    private val loadingOverlay = LoadingOverlay(this)
+    private val biometricUnlock = BiometricUnlock(this)
+
+    private lateinit var status: TextView
+    private lateinit var progress: ProgressBar
     private lateinit var controls: View
     private lateinit var sliderContainer: View
     private lateinit var slider: SlideToUnlockView
@@ -118,7 +107,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         enterFullscreen()
-        showLoadingOverlay()
+        loadingOverlay.show()
         status = findViewById(R.id.status)
         progress = findViewById(R.id.progress)
         controls = findViewById(R.id.controls)
@@ -152,7 +141,7 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        if (!Settings.hasPlaylist(this)) { // first start: the welcome screen asks for a playlist
+        if (!Playlists.hasAny(this)) { // first start: the welcome screen asks for a playlist
             startActivity(Intent(this, WelcomeActivity::class.java))
             return
         }
@@ -177,26 +166,7 @@ class MainActivity : Activity() {
         service = null
     }
 
-    private fun showLoadingOverlay() {
-        val overlay = FrameLayout(this).apply {
-            setBackgroundColor(0xFF161616.toInt())
-            isClickable = true // swallow touches while loading
-            addView(ImageView(context).apply { setImageResource(R.mipmap.ic_launcher) },
-                FrameLayout.LayoutParams(dp(112), dp(112), Gravity.CENTER))
-        }
-        findViewById<ViewGroup>(android.R.id.content).addView(
-            overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-        )
-        loadingOverlay = overlay
-    }
-
-    private fun hideLoadingOverlay() {
-        val overlay = loadingOverlay ?: return
-        loadingOverlay = null
-        overlay.animate().alpha(0f).setDuration(250).withEndAction {
-            (overlay.parent as? ViewGroup)?.removeView(overlay)
-        }.start()
-    }
+    // --- Slide to unlock ---
 
     private fun lockControls() {
         slider.reset()
@@ -213,59 +183,33 @@ class MainActivity : Activity() {
         controls.visibility = View.VISIBLE
     }
 
-    private fun authenticate() {
-        if (Build.VERSION.SDK_INT < 28) { // no BiometricPrompt available
-            showControls()
-            return
+    private fun authenticate() = biometricUnlock.authenticate(
+        onSuccess = { showControls() },
+        onFailure = {
+            slider.reset()
+            status.text = getString(R.string.status_auth_failed, it)
         }
-        if (authenticating) return
-        authenticating = true
-        val cancel = CancellationSignal()
-        val builder = BiometricPrompt.Builder(this)
-            .setTitle("Unlock controls")
-        if (Build.VERSION.SDK_INT >= 30) {
-            builder.setAllowedAuthenticators(
-                BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            )
-        } else {
-            builder.setNegativeButton("Cancel", mainExecutor) { _, _ -> }
-        }
-        builder.build().authenticate(cancel, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                authenticating = false
-                showControls()
-            }
+    )
 
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                authenticating = false
-                slider.reset()
-                status.text = "Authentication failed: $errString"
-            }
-        })
-    }
+    // --- Playlist and playback ---
 
     private fun loadPlaylist(r: SpotifyAppRemote) {
         val uri = playlistUri
         val playlist = ListItem(uri, uri, null, "", "", false, true)
         r.contentApi.getChildrenOfItem(playlist, 200, 0)
             .setResultCallback { items ->
-                tracks.clear()
-                tracks.addAll(items.items.filter { it.playable })
-                coverVariants = CoverVariant.variants(tracks.map { it.uri to it.imageUri?.raw })
-                covers.clear()
-                adapter.notifyDataSetChanged()
-                if (tracks.isEmpty()) status.text = "Playlist is empty"
-                hideLoadingOverlay()
+                adapter.setTracks(items.items.filter { it.playable })
+                if (adapter.tracks.isEmpty()) status.text = getString(R.string.status_playlist_empty)
+                loadingOverlay.hide()
             }
             .setErrorCallback {
-                status.text = "Could not load playlist: ${it.message}"
-                hideLoadingOverlay()
+                status.text = getString(R.string.status_playlist_failed, it.message)
+                loadingOverlay.hide()
             }
     }
 
     private fun playTrack(index: Int) {
-        service?.playTrack(index, tracks[index].uri)
+        service?.playTrack(index, adapter.tracks[index].uri)
     }
 
     private fun updateProgress() {
@@ -282,7 +226,7 @@ class MainActivity : Activity() {
 
     private fun togglePlayPause() {
         val uri = state?.track?.uri
-        service?.togglePlayPause(tracks.any { it.uri == uri })
+        service?.togglePlayPause(adapter.tracks.any { it.uri == uri })
     }
 
     private fun render() {
@@ -291,83 +235,7 @@ class MainActivity : Activity() {
         // repeat modes: 0 = off, 1 = track, 2 = context
         val mode = s?.playbackOptions?.repeatMode ?: 0
         repeat.setImageResource(if (mode == 1) R.drawable.ic_repeat_one else R.drawable.ic_repeat)
-        repeat.setColorFilter(if (mode == 0) INACTIVE else ACTIVE)
+        repeat.setColorFilter(color(if (mode == 0) R.color.inactive else R.color.green))
         adapter.notifyDataSetChanged()
-    }
-
-    private fun dp(v: Int) = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics
-    ).toInt()
-
-    private inner class TileAdapter : BaseAdapter() {
-        override fun getCount() = tracks.size
-        override fun getItem(position: Int) = tracks[position]
-        override fun getItemId(position: Int) = position.toLong()
-
-        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-            val tile = convertView as? LinearLayout ?: LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                addView(SquareImageView(context).apply {
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    setBackgroundColor(0xFF2A2A2A.toInt())
-                    // Rounded cover corners
-                    clipToOutline = true
-                    outlineProvider = object : android.view.ViewOutlineProvider() {
-                        override fun getOutline(view: View, outline: android.graphics.Outline) {
-                            outline.setRoundRect(0, 0, view.width, view.height, dp(12).toFloat())
-                        }
-                    }
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                })
-                addView(TextView(context).apply {
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                    setPadding(0, dp(6), 0, 0)
-                })
-                addView(TextView(context).apply {
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
-                    setTextColor(0xFF9A9A9A.toInt())
-                })
-            }
-            val item = tracks[position]
-            val cover = tile.getChildAt(0) as ImageView
-            val title = tile.getChildAt(1) as TextView
-            val subtitle = tile.getChildAt(2) as TextView
-
-            val current = state?.track?.uri == item.uri
-            title.text = item.title
-            title.setTextColor(if (current) ACTIVE else Color.WHITE)
-            title.setTypeface(null, if (current) Typeface.BOLD else Typeface.NORMAL)
-            subtitle.text = item.subtitle
-
-            val isNext = item.uri == nextUri
-            tile.setPadding(dp(6), dp(6), dp(6), dp(6))
-            tile.background = if (isNext) GradientDrawable().apply {
-                setStroke(dp(3), NEXT)
-                cornerRadius = dp(18).toFloat()
-            } else null
-
-            cover.tag = item.uri
-            val cached = covers[item.uri]
-            if (cached != null) {
-                cover.setImageBitmap(cached)
-            } else {
-                cover.setImageBitmap(null)
-                val uri = item.imageUri
-                if (uri != null) {
-                    remote?.imagesApi?.getImage(uri)?.setResultCallback { bmp ->
-                        val shown = CoverVariant.apply(bmp, coverVariants[item.uri])
-                        covers[item.uri] = shown
-                        if (cover.tag == item.uri) cover.setImageBitmap(shown)
-                    }
-                }
-            }
-            return tile
-        }
     }
 }

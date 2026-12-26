@@ -1,3 +1,57 @@
 <resources>
+    <!-- Single source of truth for all colors; used by layouts, drawables and Kotlin code alike. -->
+
+    <!-- Surfaces -->
     <color name="screen_background">#161616</color>
+    <color name="card">#222222</color>
+    <color name="card_stroke">#333333</color>
+    <color name="row_background">#1B1B1B</color>
+    <color name="control_fill">#333333</color>
+    <color name="controls_background">#060606</color>
+    <color name="tile_placeholder">#2A2A2A</color>
+
+    <!-- Text and icons -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="on_accent">#000000</color>
+    <color name="muted">#9A9A9A</color>
+    <color name="status_text">#888888</color>
+    <color name="input_hint">#777777</color>
+    <color name="error">#FF6B6B</color>
+    <color name="icon_light">#DDDDDD</color>
+    <color name="inactive">#8A8A8A</color>
+
+    <!-- Accents -->
+    <color name="green">#1DB954</color>
+    <color name="next_highlight">#FFD60A</color>
+
+    <!-- Controls -->
+    <color name="play_ripple">#33000000</color>
+    <color name="ripple">#33FFFFFF</color>
+    <color name="progress_track">#333333</color>
+    <color name="control_off">#CCCCCC</color>
+    <color name="switch_track_on">#801DB954</color>
+    <color name="switch_track_off">#666666</color>
+
+    <!-- Slide to unlock -->
+    <color name="slider_track">#1A1A1A</color>
+    <color name="slider_track_stroke">#343434</color>
+    <color name="slider_fill">#401DB954</color>
+    <color name="slider_thumb">#4A4A4A</color>
+    <color name="slider_chevron">#DDDDDD</color>
+
+    <!-- Badge disc colors for song tiles sharing a cover; the next color is used once the emojis ran out. -->
+    <color name="badge_disc_1">#000000</color>
+    <color name="badge_disc_2">#1B5E20</color>
+    <color name="badge_disc_3">#0D47A1</color>
+    <color name="badge_disc_4">#880E4F</color>
+    <color name="badge_disc_5">#E65100</color>
+    <color name="badge_disc_6">#4A148C</color>
+    <integer-array name="badge_discs">
+        <item>@color/badge_disc_1</item>
+        <item>@color/badge_disc_2</item>
+        <item>@color/badge_disc_3</item>
+        <item>@color/badge_disc_4</item>
+        <item>@color/badge_disc_5</item>
+        <item>@color/badge_disc_6</item>
+    </integer-array>
 </resources>
