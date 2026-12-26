@@ -93,8 +93,14 @@ class MainActivity : Activity() {
     private lateinit var repeat: ImageButton
     private lateinit var playPause: ImageButton
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enterFullscreen()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enterFullscreen()
         setContentView(R.layout.activity_main)
         status = findViewById(R.id.status)
         progress = findViewById(R.id.progress)
