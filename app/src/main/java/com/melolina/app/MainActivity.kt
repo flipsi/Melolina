@@ -23,6 +23,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
+import android.widget.FrameLayout
 import android.widget.GridView
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -79,6 +80,7 @@ class MainActivity : Activity() {
 
         override fun onStatus(message: String) {
             status.text = message
+            hideLoadingOverlay()
         }
     }
 
@@ -98,6 +100,8 @@ class MainActivity : Activity() {
             if (state?.isPaused == false) handler.postDelayed(this, 250)
         }
     }
+    // Shown on startup (app icon on the dark background) until the playlist has loaded.
+    private var loadingOverlay: View? = null
     private lateinit var controls: View
     private lateinit var sliderContainer: View
     private lateinit var slider: SlideToUnlockView
@@ -113,6 +117,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         enterFullscreen()
+        showLoadingOverlay()
         status = findViewById(R.id.status)
         progress = findViewById(R.id.progress)
         controls = findViewById(R.id.controls)
@@ -146,6 +151,10 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        if (!Settings.hasPlaylist(this)) { // first start: the welcome screen asks for a playlist
+            startActivity(Intent(this, WelcomeActivity::class.java))
+            return
+        }
         // The number of tiles per row may have changed in setup.
         findViewById<GridView>(R.id.tiles).numColumns = tilesPerRow
         adapter.notifyDataSetChanged()
@@ -165,6 +174,27 @@ class MainActivity : Activity() {
             bound = false
         }
         service = null
+    }
+
+    private fun showLoadingOverlay() {
+        val overlay = FrameLayout(this).apply {
+            setBackgroundColor(0xFF161616.toInt())
+            isClickable = true // swallow touches while loading
+            addView(ImageView(context).apply { setImageResource(R.mipmap.ic_launcher) },
+                FrameLayout.LayoutParams(dp(112), dp(112), Gravity.CENTER))
+        }
+        findViewById<ViewGroup>(android.R.id.content).addView(
+            overlay, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        )
+        loadingOverlay = overlay
+    }
+
+    private fun hideLoadingOverlay() {
+        val overlay = loadingOverlay ?: return
+        loadingOverlay = null
+        overlay.animate().alpha(0f).setDuration(250).withEndAction {
+            (overlay.parent as? ViewGroup)?.removeView(overlay)
+        }.start()
     }
 
     private fun lockControls() {
@@ -223,8 +253,12 @@ class MainActivity : Activity() {
                 tracks.addAll(items.items.filter { it.playable })
                 adapter.notifyDataSetChanged()
                 if (tracks.isEmpty()) status.text = "Playlist is empty"
+                hideLoadingOverlay()
             }
-            .setErrorCallback { status.text = "Could not load playlist: ${it.message}" }
+            .setErrorCallback {
+                status.text = "Could not load playlist: ${it.message}"
+                hideLoadingOverlay()
+            }
     }
 
     private fun playTrack(index: Int) {

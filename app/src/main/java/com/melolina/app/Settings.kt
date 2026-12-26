@@ -7,8 +7,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object Settings {
-    const val DEFAULT_PLAYLIST = "spotify:playlist:75k8tKRybrT1rX7UH02i8V"
-
     private val PLAYLIST_REGEX = Regex("""playlist[:/]([A-Za-z0-9]{22})""")
 
     private fun prefs(c: Context) = c.getSharedPreferences("melolina", Context.MODE_PRIVATE)
@@ -36,18 +34,22 @@ object Settings {
         set(v) = prefs(this).edit().putInt("tilesPerRow", v.coerceIn(MIN_TILES_PER_ROW, MAX_TILES_PER_ROW)).apply()
 
     fun playlists(c: Context): List<String> {
-        val json = prefs(c).getString("playlists", null) ?: return listOf(DEFAULT_PLAYLIST)
+        val json = prefs(c).getString("playlists", null) ?: return emptyList()
         val arr = JSONArray(json)
-        return (0 until arr.length()).map { arr.getString(it) }.ifEmpty { listOf(DEFAULT_PLAYLIST) }
+        return (0 until arr.length()).map { arr.getString(it) }
     }
 
     private fun savePlaylists(c: Context, list: List<String>) =
         prefs(c).edit().putString("playlists", JSONArray(list).toString()).apply()
 
+    /** True once the first playlist was configured (until then the welcome screen is shown). */
+    fun hasPlaylist(c: Context) = playlists(c).isNotEmpty()
+
+    /** The active playlist, or an empty string if none is configured. */
     fun activePlaylist(c: Context): String {
         val list = playlists(c)
         val active = prefs(c).getString("active", null)
-        return if (active in list) active!! else list.first()
+        return if (active in list) active!! else list.firstOrNull() ?: ""
     }
 
     fun setActive(c: Context, uri: String) = prefs(c).edit().putString("active", uri).apply()
@@ -80,12 +82,11 @@ object Settings {
         return true
     }
 
-    /** The last remaining playlist cannot be removed. */
+    /** Removes a playlist. Removing the last one leaves none configured (welcome screen). */
     fun removePlaylist(c: Context, uri: String) {
         val list = playlists(c)
-        if (list.size <= 1) return
         val active = activePlaylist(c)
         savePlaylists(c, list - uri)
-        if (active == uri) setActive(c, playlists(c).first())
+        if (active == uri) playlists(c).firstOrNull()?.let { setActive(c, it) }
     }
 }

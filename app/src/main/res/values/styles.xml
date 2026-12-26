@@ -1,4 +1,9 @@
 <resources>
+    <!-- Dark window background so there is no white flash while the app starts. -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/screen_background</item>
+    </style>
+
     <style name="ControlButton">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">72dp</item>
