@@ -28,8 +28,13 @@ object PlaybackNotification {
             service, 0, Intent(service, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(service, CHANNEL_ID)
-        else Notification.Builder(service)
+        val builder = if (Build.VERSION.SDK_INT >= 26) {
+            Notification.Builder(service, CHANNEL_ID)
+        } else {
+            // Channels don't exist before API 26, so the plain constructor is the right one there.
+            @Suppress("DEPRECATION")
+            Notification.Builder(service)
+        }
         val notification = builder
             .setSmallIcon(R.drawable.ic_play)
             .setContentTitle(service.getString(R.string.app_name))
