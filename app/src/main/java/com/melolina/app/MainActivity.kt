@@ -26,7 +26,7 @@ import com.melolina.app.ui.LoadingOverlay
 import com.melolina.app.ui.SlideToUnlockView
 import com.melolina.app.ui.TileAdapter
 import com.melolina.app.ui.color
-import com.melolina.app.ui.enterFullscreen
+import com.melolina.app.ui.applyDisplaySettings
 import com.spotify.android.appremote.api.SpotifyAppRemote
 import com.spotify.protocol.types.ListItem
 
@@ -100,13 +100,13 @@ class MainActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) enterFullscreen()
+        if (hasFocus) applyDisplaySettings()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        enterFullscreen()
+        applyDisplaySettings()
         loadingOverlay.show()
         status = findViewById(R.id.status)
         progress = findViewById(R.id.progress)
@@ -126,8 +126,8 @@ class MainActivity : Activity() {
         }
         grid.setOnItemClickListener { _, _, position, _ -> playTrack(position) }
 
-        findViewById<View>(R.id.setupButton).setOnClickListener {
-            startActivity(Intent(this, SetupActivity::class.java))
+        findViewById<View>(R.id.settingsButton).setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
         }
         repeat.setOnClickListener { remote?.playerApi?.toggleRepeat() }
         findViewById<View>(R.id.previousButton).setOnClickListener { remote?.playerApi?.skipPrevious() }
@@ -145,7 +145,7 @@ class MainActivity : Activity() {
             startActivity(Intent(this, WelcomeActivity::class.java))
             return
         }
-        // The number of tiles per row may have changed in setup.
+        // The number of tiles per row may have changed in settings.
         findViewById<GridView>(R.id.tiles).numColumns = tilesPerRow
         adapter.notifyDataSetChanged()
         // Controls are hidden behind the slider again after every return to the app.

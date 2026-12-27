@@ -17,7 +17,7 @@ import android.widget.Switch
 import android.widget.TextView
 import com.melolina.app.R
 
-// Shared look of the setup and welcome screens (dark, rounded, spacious).
+// Shared look of the settings and welcome screens (dark, rounded, spacious).
 
 fun Context.label(text: String, size: Float = 18f, color: Int = color(R.color.text_primary)) = TextView(this).apply {
     this.text = text

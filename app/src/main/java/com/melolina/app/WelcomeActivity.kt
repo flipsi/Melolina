@@ -14,7 +14,7 @@ import com.melolina.app.ui.addCardTo
 import com.melolina.app.ui.card
 import com.melolina.app.ui.color
 import com.melolina.app.ui.dp
-import com.melolina.app.ui.enterFullscreen
+import com.melolina.app.ui.applyDisplaySettings
 import com.melolina.app.ui.hint
 import com.melolina.app.ui.label
 import com.melolina.app.ui.playlistInput
@@ -24,7 +24,7 @@ class WelcomeActivity : Activity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) enterFullscreen()
+        if (hasFocus) applyDisplaySettings()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,7 +77,7 @@ class WelcomeActivity : Activity() {
             isVerticalScrollBarEnabled = false
             addView(content, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         })
-        enterFullscreen()
+        applyDisplaySettings()
     }
 
     /** There is nothing to go back to without a playlist: leave the app. */

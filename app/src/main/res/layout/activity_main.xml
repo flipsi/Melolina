@@ -62,8 +62,8 @@
         android:paddingTop="12dp"
         android:paddingBottom="12dp">
 
-        <ImageButton android:id="@+id/setupButton" style="@style/ControlButton"
-            android:contentDescription="@string/cd_setup" android:src="@drawable/ic_settings"
+        <ImageButton android:id="@+id/settingsButton" style="@style/ControlButton"
+            android:contentDescription="@string/cd_settings" android:src="@drawable/ic_settings"
             android:tint="@color/inactive" />
         <ImageButton android:id="@+id/previousButton" style="@style/ControlButton"
             android:contentDescription="@string/cd_previous" android:src="@drawable/ic_previous" />
