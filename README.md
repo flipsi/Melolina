@@ -1,7 +1,10 @@
 # Melolina
 
-A basic Android app that plays one hardcoded Spotify playlist, using the
+A basic Android app that allows repeatedly picking the next song from a Spotify playlist without interrupting playback of the current, with a real simple UI.
+
+Using the
 [Spotify Android SDK](https://github.com/spotify/android-sdk) (App Remote).
+
 See `specs.md` for the spec.
 
 ## Prerequisites
